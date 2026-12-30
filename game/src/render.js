@@ -12,15 +12,19 @@ const pebble = [];
 for (let i = 0; i < 900; i++) {
   pebble.push({ x: SHEET.x + Math.random() * SHEET.w, y: SHEET.y + Math.random() * SHEET.h, r: 0.6 + Math.random() * 1.4, a: 0.05 + Math.random() * 0.1 });
 }
+// Spectators sit in two neat tiers in the left stand only: the scoreboard
+// covers everything right of the sheet, so a right-hand crowd would be
+// drawn and then hidden, leaving a clipped strip of dots.
 const crowd = [];
-for (let i = 0; i < 260; i++) {
-  const side = i % 2;
-  crowd.push({
-    x: side ? 742 + Math.random() * 510 : 14 + Math.random() * 62,
-    y: 20 + Math.random() * 760,
-    hue: [210, 16, 42, 150, 280][i % 5],
-    bob: Math.random() * Math.PI * 2,
-  });
+for (let row = 0; row < 34; row++) {
+  for (let col = 0; col < 3; col++) {
+    crowd.push({
+      x: 24 + col * 22 + (row % 2) * 6,
+      y: 34 + row * 22,
+      hue: [210, 16, 42, 150, 280][(row * 3 + col) % 5],
+      bob: (row * 3 + col) * 0.7,
+    });
+  }
 }
 
 export function drawRink(ctx, state, time) {
@@ -42,7 +46,7 @@ export function drawRink(ctx, state, time) {
 function drawCrowd(ctx, time) {
   for (const c of crowd) {
     const bob = Math.sin(time * 2 + c.bob) * 1.6;
-    ctx.fillStyle = `hsl(${c.hue} 45% 42%)`;
+    ctx.fillStyle = `hsl(${c.hue} 32% 34%)`;
     ctx.beginPath(); ctx.arc(c.x, c.y + bob, 5.5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'hsl(32 55% 74%)';
     ctx.beginPath(); ctx.arc(c.x, c.y - 6 + bob, 3.4, 0, Math.PI * 2); ctx.fill();
@@ -121,7 +125,8 @@ export function roundRect(ctx, x, y, w, h, r) {
 function drawBrushTrail(ctx, state) {
   // Fading sweep marks in front of stones that have run.
   for (const mark of state.brushMarks) {
-    ctx.strokeStyle = `rgba(255,255,255,${mark.alpha})`;
+    // Blue-grey, not white: white sweep marks vanish on white ice.
+    ctx.strokeStyle = `rgba(90,140,190,${Math.min(0.30, mark.alpha + 0.06)})`;
     ctx.lineWidth = 13; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(mark.x - 16, mark.y + 6);
@@ -146,7 +151,7 @@ function drawAim(ctx, state) {
   // Predicted line as dotted path.
   const path = state.aimPath || [];
   path.forEach((p, i) => {
-    ctx.fillStyle = `rgba(20,60,100,${0.75 - i * 0.02})`;
+    ctx.fillStyle = `rgba(20,60,100,${Math.max(0.18, 0.75 - i * 0.02)})`;
     ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill();
   });
   if (path.length) {
